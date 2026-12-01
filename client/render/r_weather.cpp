@@ -13,13 +13,11 @@ MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 GNU General Public License for more details.
 */
 
-#include "hud.h"
-#include "utils.h"
+#include "gl_common.h"
 #include "pm_defs.h"
 #include "event_api.h"
 #include "triangleapi.h"
 #include "custom_alloc.h"
-#include "parsemsg.h"
 #include "enginefeatures.h"
 #include "r_weather.h"
 #include "gl_local.h"
@@ -495,19 +493,21 @@ void ParseRainFile( void )
 
 /*
 =================================
-R_ParseRainMessage
+R_SetupRain
+
+setup rain parameters from the parsed client message
 =================================
 */
-void R_ParseRainMessage( void )
+void R_SetupRain( const rain_params_t &params )
 {
-	Rain.dripsPerSecond = READ_SHORT();
-	Rain.distFromPlayer = READ_COORD();
-	Rain.windX = READ_COORD();
-	Rain.windY = READ_COORD();
-	Rain.randX = READ_COORD();
-	Rain.randY = READ_COORD();
-	Rain.weatherMode = READ_SHORT();
-	Rain.globalHeight= READ_COORD();
+	Rain.dripsPerSecond = params.dripsPerSecond;
+	Rain.distFromPlayer = params.distFromPlayer;
+	Rain.windX = params.windX;
+	Rain.windY = params.windY;
+	Rain.randX = params.randX;
+	Rain.randY = params.randY;
+	Rain.weatherMode = params.weatherMode;
+	Rain.globalHeight = params.globalHeight;
 }
 
 //-----------------------------------------------------

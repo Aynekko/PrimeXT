@@ -13,8 +13,7 @@ MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 GNU General Public License for more details.
 */
 
-#include "hud.h"
-#include "utils.h"
+#include "gl_common.h"
 #include "gl_local.h"
 #include "gl_world.h"
 #include "mathlib.h"
@@ -22,6 +21,7 @@ GNU General Public License for more details.
 #include "gl_occlusion.h"
 #include "gl_cvars.h"
 #include "gl_studio.h"
+#include "render_api/renderer_callbacks.h"
 
 #define MIRROR_PLANE_EPSILON		0.1f
 
@@ -257,7 +257,7 @@ texFlags_t R_SetupScreenView(msurface_t *surf, ref_viewpass_t *rvp, matrix4x4 &v
 
 		// player seen through camera. Restore firstperson view here
 		if (tr.viewparams.viewentity > tr.viewparams.maxclients)
-			V_CalcFirstPersonRefdef(&viewparams);
+			Renderer_GetClientAPI().CalcFirstPersonRefdef(&viewparams);
 
 		rvp->flags = RP_SCREENVIEW | RP_FORCE_NOPLAYER;
 		RI->view.pvspoint = viewparams.vieworg;
@@ -668,7 +668,7 @@ void R_RenderSubview()
 		else camera = e; // mirror camera is himself
 
 		// NOTE: we can do additionaly culling here by PVS
-		if( !e || e->curstate.messagenum != r_currentMessageNum )
+		if( !e || e->curstate.messagenum != Renderer_GetClientAPI().GetCurrentMessageNum() )
 			continue; // bad camera, ignore
 
 		// setup view apropriate by type

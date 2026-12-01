@@ -14,7 +14,10 @@ GNU General Public License for more details.
 */
 
 #include "cl_env_dynlight.h"
-#include "gl_studio.h"
+#include "enginecallback.h"
+#include "studio.h"
+#include "r_studioint.h"
+#include "gl_local.h"
 
 CEntityEnvDynlight::CEntityEnvDynlight(cl_entity_t *ent)
 {

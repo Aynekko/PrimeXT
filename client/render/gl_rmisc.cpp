@@ -13,8 +13,7 @@ MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 GNU General Public License for more details.
 */
 
-#include "hud.h"
-#include "utils.h"
+#include "gl_common.h"
 #include "gl_local.h"
 #include "gl_studio.h"
 #include "gl_aurora.h"
@@ -35,9 +34,6 @@ GNU General Public License for more details.
 #define FILTER_SIZE					2
 #define SKY_FOG_DENSITY_FACTOR		0.00005f	// experimentally determined value (chislo s potolka)
 #define WATER_FOG_DENSITY_FACTOR	0.000025f
-
-// defined in cdll_int.cpp
-extern void CL_NewMap();
 
 /*
 ==================
@@ -938,7 +934,7 @@ Called always when map is changed or restarted
 */
 void GL_MapChanged( void )
 {
-	CL_NewMap();
+	Renderer_GetClientAPI().NewMap();
 
 	if( !g_fRenderInitialized )
 		return;

@@ -15,8 +15,7 @@ GNU General Public License for more details.
 
 #define EXTERN
 #include "gl_export.h"
-#include "hud.h"
-#include "utils.h"
+#include "gl_common.h"
 #include "gl_local.h"
 #include <stringlib.h>
 #include "gl_world.h"
@@ -27,7 +26,7 @@ GNU General Public License for more details.
 #include "gl_occlusion.h"
 #include "gl_cvars.h"
 #include "gl_debug.h"
-#include "imgui_manager.h"
+#include "render_api/renderer_callbacks.h"
 #include "r_weather.h"
 
 #define MAX_RESERVED_UNIFORMS		22	// while MAX_LIGHTSTYLES 64
@@ -1037,7 +1036,7 @@ bool GL_Init( void )
 	CL_InitMaterials();
 	GL_SetDefaultState();
 	GL_InitRandomTable();
-	g_ImGuiManager.Initialize();
+	Renderer_GetClientAPI().ImGuiManagerInitialize();
 
 	pglPixelStorei( GL_UNPACK_ALIGNMENT, 1 );
 	pglPixelStorei( GL_PACK_ALIGNMENT, 1 );
@@ -1088,7 +1087,7 @@ void GL_Shutdown( void )
 	R_GrassShutdown();
 	GL_FreeGPUShaders();
 	GL_FreeDrawbuffers();
-	g_ImGuiManager.Terminate();
+	Renderer_GetClientAPI().ImGuiManagerTerminate();
 
 	// now all extensions are disabled
 	memset( glConfig.extension, 0, sizeof( glConfig.extension[0] ) * R_EXTCOUNT );

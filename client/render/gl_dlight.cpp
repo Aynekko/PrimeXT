@@ -13,9 +13,8 @@ MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 GNU General Public License for more details.
 */
 
-#include "hud.h"
+#include "gl_common.h"
 #include <stringlib.h>
-#include "utils.h"
 #include "pm_defs.h"
 #include "event_api.h"
 #include "gl_local.h"
@@ -368,6 +367,34 @@ void R_SetupLightParams( CDynLight *pl, const Vector &origin, const Vector &angl
 		pl->update = true;
 		pl->fov = fov;
 	}
+}
+
+/*
+================
+R_SetDlightColor
+
+set color of the dynamic light for the client code
+================
+*/
+void R_SetDlightColor( CDynLight *pl, const Vector &color )
+{
+	ASSERT( pl != NULL );
+
+	pl->color = color;
+}
+
+/*
+================
+R_SetDlightDie
+
+set lifetime of the dynamic light for the client code
+================
+*/
+void R_SetDlightDie( CDynLight *pl, float die )
+{
+	ASSERT( pl != NULL );
+
+	pl->die = die;
 }
 
 /*

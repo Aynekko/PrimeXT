@@ -9,11 +9,9 @@
 #include "ref_params.h"
 #include "pm_movevars.h"
 #include "pm_defs.h"
-#include "gl_local.h"
 #include "r_studioint.h"
-#include "gl_studio.h"
-#include "gl_cvars.h"
 #include <mathlib.h>
+#include "render_api/renderer_public.h"
 
 // thirdperson camera
 void CAM_Think( void ) {}
@@ -85,7 +83,7 @@ void V_Init( void )
 	cl_vsmoothing = CVAR_REGISTER("cl_vsmoothing", "0.05", FCVAR_ARCHIVE);
 	cl_viewsize = CVAR_GET_POINTER("viewsize");
 	
-	R_InitializeConVars();
+	RendererAPI().InitializeConVars();
 	ADD_COMMAND( "thirdperson", V_ThirdPerson );
 	ADD_COMMAND( "firstperson", V_FirstPerson );
 	ADD_COMMAND( "centerview", V_StartPitchDrift );
@@ -583,7 +581,7 @@ void V_CalcCameraRefdef( struct ref_params_s *pparams )
 		pparams->vieworg = view->origin;
 		pparams->viewangles = view->angles;
 
-		studiohdr_t *viewmonster = (studiohdr_t *)IEngineStudio.Mod_Extradata( view->model );
+		studiohdr_t *viewmonster = (studiohdr_t *)RendererAPI().GetEngineStudio()->Mod_Extradata( view->model );
 
 		if( viewmonster && view->curstate.eflags & EFLAG_SLERP )
 		{
@@ -993,7 +991,7 @@ void V_CalcFirstPersonRefdef( struct ref_params_s *pparams )
 void V_CalcRefdef( struct ref_params_s *pparams )
 {
 	// store a local copy in case we need to calc firstperson later
-	memcpy( &tr.viewparams, pparams, sizeof( ref_params_t ));
+	RendererAPI().SetViewParams( pparams );
 
 	is_paused = pparams->paused != 0;
 	if( is_paused ) 

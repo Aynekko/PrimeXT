@@ -4,15 +4,14 @@
 //		2006
 
 #include "gl_postprocess.h"
-#include "hud.h"
-#include "utils.h"
+#include "gl_common.h"
 #include "const.h"
 #include "gl_local.h"
 #include "stringlib.h"
 #include "gl_world.h"
 #include "gl_cvars.h"
 #include "gl_debug.h"
-#include "postfx_controller.h"
+#include "render_api/renderer_callbacks.h"
 
 static CBasePostEffects	post;
 void V_RenderPostEffect(word hProgram);
@@ -682,8 +681,8 @@ void RenderPostprocessing()
 		return;
 
 	GL_DEBUG_SCOPE();
-	if (CVAR_TO_BOOL(r_postfx_enable)) {
-		post.fxParameters = g_PostFxController.GetState();
+	if (R_GetPostFxEnabled()) {
+		Renderer_GetClientAPI().GetPostFxState( &post.fxParameters );
 	}
 	else
 	{
@@ -695,6 +694,23 @@ void RenderPostprocessing()
 	post.RequestScreenColor();
 	V_RenderPostEffect( post.postprocessingShader );
 	post.End();
+}
+
+/*
+================
+R_GetPostFxEnabled
+
+post effects state for the client code
+================
+*/
+bool R_GetPostFxEnabled( void )
+{
+	return CVAR_TO_BOOL( r_postfx_enable );
+}
+
+void R_SetPostFxEnabled( bool enabled )
+{
+	r_postfx_enable->value = enabled ? 1.0f : 0.0f;
 }
 
 void RenderUnderwaterBlur( void )

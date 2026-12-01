@@ -13,8 +13,7 @@ MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 GNU General Public License for more details.
 */
 
-#include "hud.h"
-#include "utils.h"
+#include "gl_common.h"
 #include "const.h"
 #include <mathlib.h>
 #include "gl_local.h"
@@ -1190,4 +1189,15 @@ void CQuakePartSystem :: BulletParticles( const Vector &org, const Vector &dir )
 		if( !AddParticle( &src, m_hSmoke, flags))
 			return;
 	}
+}
+/*
+================
+R_GunSmoke
+
+facade for the client code
+================
+*/
+void R_GunSmoke( const Vector &pos, int count )
+{
+	g_pParticles.GunSmoke( pos, count );
 }

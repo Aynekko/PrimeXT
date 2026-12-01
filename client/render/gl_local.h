@@ -144,6 +144,10 @@ inline RefParams operator|(RefParams a, RefParams b)
 #define RP_NORMALPASS()	( FBitSet( RI->params, RP_NONVIEWERREF ) == 0 )
 #define RP_CUBEPASS()	( FBitSet( RI->params, RP_SKYVIEW|RP_ENVVIEW ))
 
+#define CHECKVISBIT( vis, b )		((b) >= 0 ? (byte)((vis)[(b) >> 3] & (1 << ((b) & 7))) : (byte)false )
+#define SETVISBIT( vis, b )( void )	((b) >= 0 ? (byte)((vis)[(b) >> 3] |= (1 << ((b) & 7))) : (byte)false )
+#define CLEARVISBIT( vis, b )( void )	((b) >= 0 ? (byte)((vis)[(b) >> 3] &= ~(1 << ((b) & 7))) : (byte)false )
+
 #define TF_LIGHTMAP		(TF_NOMIPMAP|TF_ATLAS_PAGE|TF_HAS_ALPHA)
 #define TF_DELUXMAP		(TF_NOMIPMAP|TF_NORMALMAP|TF_ATLAS_PAGE)
 #define TF_IMAGE		(TF_NOMIPMAP|TF_CLAMP)
@@ -722,6 +726,7 @@ typedef struct
 extern glState_t		glState;
 extern glConfig_t		glConfig;
 extern engine_studio_api_t	IEngineStudio;
+extern bool		g_fRenderInitialized;
 extern float		gldepthmin, gldepthmax;
 extern int		sunSize[MAX_SHADOWMAPS];
 extern char		r_speeds_msg[2048];
@@ -991,6 +996,92 @@ void GL_MapChanged(void);
 void GL_Shutdown(void);
 bool GL_Support(int r_ext);
 bool GL_SupportExtension(const char *name);
-void R_VidInit(void);
+
+//
+// r_utils.cpp
+//
+typedef struct leaflist_s
+{
+	int		count;
+	int		maxcount;
+	bool		overflowed;
+	short		*list;
+	Vector		mins, maxs;
+	struct mnode_s	*headnode;	// for overflows where each leaf can't be stored individually
+} leaflist_t;
+
+extern float g_hullcolor[8][3];
+extern int g_boxpnt[6][4];
+
+int WorldToScreen( const Vector &world, Vector &screen );
+float PackColor( const color24 &color );
+color24 UnpackColor( float pack );
+float ComputePixelWidthOfSphere( const Vector &vecOrigin, float flRadius );
+bool UTIL_IsLocal( int idx );
+int Mod_BoxLeafnums( const Vector &mins, const Vector &maxs, short *list, int listsize, mnode_t **headnode );
+bool Mod_HeadnodeVisible( mnode_t *node, const byte *visbits );
+bool Mod_BoxVisible( const Vector mins, const Vector maxs, const byte *visbits );
+void Mod_DecompressVis( const byte *in, byte *pvs );
+byte *Mod_DecompressVis( const byte *in, model_t *model );
+byte *Mod_LeafPVS( mleaf_t *leaf, model_t *model );
+mleaf_t *Mod_PointInLeaf( Vector p, mnode_t *node );
+byte *Mod_GetCurrentVis( void );
+bool Mod_CheckBoxVisible( const Vector &absmin, const Vector &absmax );
+bool Mod_CheckEntityPVS( cl_entity_t *ent );
+bool Mod_CheckEntityLeafPVS( const Vector &absmin, const Vector &absmax, struct mleaf_s *leaf );
+bool Mod_CheckTempEntityPVS( struct tempent_s *pTemp );
+int Mod_GetType( int modelIndex );
+void Mod_GetFrames( int modelIndex, int &numFrames );
+int R_GetModelFrameCount( int modelIndex );
+mleaf_t *GetVisCache( mleaf_t *lastleaf, mleaf_t *leaf, byte *pvs );
+void SetDLightVis( struct mworldlight_s *wl, int leafnum );
+void MergeDLightVis( struct mworldlight_s *wl, int leafnum );
+bool R_ClipPolygon( int numPoints, Vector *points, const struct mplane_s *plane, int *numClipped, Vector *clipped );
+void R_SplitPolygon( int numPoints, Vector *points, const struct mplane_s *plane, int *numFront, Vector *front, int *numBack, Vector *back );
+void R_TransformWorldToDevice( const Vector &world, Vector &ndc );
+void R_TransformDeviceToScreen( const Vector &ndc, Vector &screen );
+void R_BoundsForAABB( const Vector &absmin, const Vector &absmax, Vector bbox[8] );
+void R_DrawScissorRectangle( float x, float y, float w, float h );
+bool R_ScissorForAABB( const Vector &absmin, const Vector &absmax, float *x, float *y, float *w, float *h );
+bool R_ScissorForCorners( const Vector bbox[8], float *x, float *y, float *w, float *h );
+bool R_ScissorForFrustum( class CFrustum *frustum, float *x, float *y, float *w, float *h );
+bool R_AABBToScreen( const Vector &absmin, const Vector &absmax, Vector2D &scrmin, Vector2D &scrmax, wrect_t *rect = NULL );
+void BuildGammaTable( void );
+float TextureToLinear( int c );
+int LinearToTexture( float f );
+
+//
+// renderer_api.cpp
+//
+// renderer functions exposed to the client through the client API table
+//
+bool R_IsInitialized( void );
+bool R_UseCustomRenderer( void );
+bool R_IsNormalPass( void );
+void R_SetViewParams( const ref_params_t *pparams );
+void R_SetDlightColor( CDynLight *pl, const Vector &color );
+void R_SetDlightDie( CDynLight *pl, float die );
+engine_studio_api_t *R_GetEngineStudio( void );
+int R_StudioGetBounds( cl_entity_t *e, Vector bounds[2] );
+void R_StudioPushEntityState( cl_entity_t *ent );
+void R_StudioPopEntityState( cl_entity_t *ent );
+void R_StudioModelStateToEntity( cl_entity_t *ent, const modelstate_t *state );
+void R_StudioDecalShoot( const Vector &normal, const Vector &end, const char *name, cl_entity_t *ent, int flags, modelstate_t *state );
+void R_StudioRemoveAllDecals( int entityIndex );
+void R_StudioSetBonesExternal( const cl_entity_t *ent, const Vector pos[], const Radian ang[] );
+void R_StudioAttachmentPosDir( const cl_entity_t *ent, int num, Vector *pos, Vector *dir );
+void R_StudioAttachmentPosAng( const cl_entity_t *ent, int num, Vector *pos, Vector *ang );
+void CreateDecal( const Vector &p, const Vector &n, float ang, const char *sz, int flags = 0, int eIdx = 0, int mIdx = 0, bool source = true );
+void UTIL_CreateAurora( cl_entity_t *ent, const char *file, int attachment, float lifetime = 0.0f );
+void UTIL_RemoveAurora( cl_entity_t *ent );
+void R_GunSmoke( const Vector &pos, int count );
+bool R_GetPostFxEnabled( void );
+void R_SetPostFxEnabled( bool enabled );
+struct ImDrawData;
+bool R_ImGuiBackendInit( const char *glslVersion );
+void R_ImGuiBackendShutdown( void );
+void R_ImGuiBackendNewFrame( void );
+void R_ImGuiBackendRenderDrawData( struct ImDrawData *drawData );
+void R_InitClientAPI( void );
 
 #endif//GL_LOCAL_H

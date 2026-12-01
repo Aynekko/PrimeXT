@@ -13,8 +13,7 @@ MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 GNU General Public License for more details.       
 */
 
-#include "hud.h"
-#include "utils.h"
+#include "gl_common.h"
 #include "gl_local.h"
 #include "com_model.h"
 #include "r_studioint.h"
@@ -28,8 +27,9 @@ GNU General Public License for more details.
 #include "triangleapi.h"
 #include "entity_types.h"
 #include "gl_shader.h"
-#include "visualizer/debug_visualizer.h"
+#include "render_api/debug_visualizer.h"
 #include "gl_world.h"
+#include "render_api/renderer_callbacks.h"
 #include <cmath>
 #include <vector>
 #include <algorithm>
@@ -66,6 +66,73 @@ extern "C" int DLLEXPORT HUD_GetStudioModelInterface( int version, struct r_stud
 
 //================================================================================================
 //
+//	R_StudioGetBounds
+//
+//	get bounding box of the studio model attached to the entity
+//================================================================================================
+int R_StudioGetBounds( cl_entity_t *e, Vector bounds[2] )
+{
+	return g_StudioRenderer.StudioGetBounds( e, bounds );
+}
+
+//================================================================================================
+//
+//	R_GetEngineStudio
+//
+//	get engine studio interface for the client code
+//================================================================================================
+engine_studio_api_t *R_GetEngineStudio( void )
+{
+	return &IEngineStudio;
+}
+
+//================================================================================================
+//
+//	Studio state and decal helpers for the client code
+//
+//================================================================================================
+void R_StudioPushEntityState( cl_entity_t *ent )
+{
+	g_StudioRenderer.PushEntityState( ent );
+}
+
+void R_StudioPopEntityState( cl_entity_t *ent )
+{
+	g_StudioRenderer.PopEntityState( ent );
+}
+
+void R_StudioModelStateToEntity( cl_entity_t *ent, const modelstate_t *state )
+{
+	g_StudioRenderer.ModelStateToEntity( ent, state );
+}
+
+void R_StudioDecalShoot( const Vector &normal, const Vector &end, const char *name, cl_entity_t *ent, int flags, modelstate_t *state )
+{
+	g_StudioRenderer.StudioDecalShoot( normal, end, name, ent, flags, state );
+}
+
+void R_StudioRemoveAllDecals( int entityIndex )
+{
+	g_StudioRenderer.RemoveAllDecals( entityIndex );
+}
+
+void R_StudioSetBonesExternal( const cl_entity_t *ent, const Vector pos[], const Radian ang[] )
+{
+	g_StudioRenderer.StudioSetBonesExternal( ent, pos, ang );
+}
+
+void R_StudioAttachmentPosDir( const cl_entity_t *ent, int num, Vector *pos, Vector *dir )
+{
+	g_StudioRenderer.StudioGetAttachment( ent, num, pos, NULL, dir );
+}
+
+void R_StudioAttachmentPosAng( const cl_entity_t *ent, int num, Vector *pos, Vector *ang )
+{
+	g_StudioRenderer.StudioGetAttachment( ent, num, pos, ang, NULL );
+}
+
+//================================================================================================
+//
 //	Implementation of bone setup class
 //
 //================================================================================================
@@ -93,7 +160,7 @@ void CBaseBoneSetup :: debugLine( const Vector& origin, const Vector& dest, int 
 {
 	const Vector color( r / 255.0f, g / 255.0f, b / 255.0f );
 	const std::optional<float> lifespan = (duration > 0.0f) ? std::optional<float>( duration ) : std::nullopt;
-	CDebugVisualizer::GetInstance().DrawVector( origin, dest - origin, color, lifespan, !noDepthTest );
+	Renderer_GetClientAPI().GetDebugVisualizer()->DrawVector( origin, dest - origin, color, lifespan, !noDepthTest );
 }
 
 vbomesh_t::~vbomesh_t()

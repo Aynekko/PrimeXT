@@ -17,6 +17,7 @@ GNU General Public License for more details.
 #ifndef GL_STUDIO_H
 #define GL_STUDIO_H
 
+#include "gl_local.h"
 #include "pmtrace.h"
 #include "studio.h"
 #include "utllinkedlist.h"
@@ -679,11 +680,6 @@ inline void R_ClearStudioDecals( void )
 	g_StudioRenderer.StudioClearDecals();
 }
 
-inline int R_StudioGetBounds( cl_entity_t *e, Vector bounds[2] )
-{
-	return g_StudioRenderer.StudioGetBounds( e, bounds );
-}
-
 inline int R_StudioGetBounds( CSolidEntry *entry, Vector bounds[2] )
 {
 	return g_StudioRenderer.StudioGetBounds( entry, bounds );
@@ -729,16 +725,6 @@ inline void R_StudioClearLightCache( void )
 	g_StudioRenderer.ClearLightCache();
 }
 
-inline void R_StudioAttachmentPosAng( const cl_entity_t *ent, int num, Vector *pos, Vector *ang )
-{
-	g_StudioRenderer.StudioGetAttachment( ent, num, pos, ang, NULL );
-}
-
-inline void R_StudioAttachmentPosDir( const cl_entity_t *ent, int num, Vector *pos, Vector *dir )
-{
-	g_StudioRenderer.StudioGetAttachment( ent, num, pos, NULL, dir );
-}
-
 inline Vector R_StudioAttachmentPos( const cl_entity_t *ent, int num )
 {
 	Vector pos = g_vecZero;
@@ -770,11 +756,6 @@ inline int R_StudioLookupAttachment(const cl_entity_t *ent, const char *name)
 inline void R_UpdateLatchedVars( cl_entity_t *e, qboolean reset )
 {
 	g_StudioRenderer.UpdateLatchedVars( e, reset );
-}
-
-inline void R_StudioSetBonesExternal( const cl_entity_t *ent, const Vector pos[], const Radian ang[] )
-{
-	g_StudioRenderer.StudioSetBonesExternal( ent, pos, ang );
 }
 
 #endif// GL_STUDIO_H

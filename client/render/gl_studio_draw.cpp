@@ -13,8 +13,7 @@ MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 GNU General Public License for more details.       
 */
 
-#include "hud.h"
-#include "utils.h"
+#include "gl_common.h"
 #include "gl_local.h"
 #include "com_model.h"
 #include "r_studioint.h"
@@ -30,7 +29,8 @@ GNU General Public License for more details.
 #include "gl_shader.h"
 #include "gl_world.h"
 #include "gl_cvars.h"
-#include "visualizer/debug_visualizer.h"
+#include "render_api/debug_visualizer.h"
+#include "render_api/renderer_callbacks.h"
 
 #define LIGHT_INTERP_UPDATE	0.1f
 #define LIGHT_INTERP_FACTOR	(1.0f / LIGHT_INTERP_UPDATE)
@@ -1850,7 +1850,7 @@ void CStudioModelRenderer :: StudioClientEvents( void )
 			continue;
 
 		if( (float)pEvent[i].frame > start && (float)pEvent[i].frame <= end )
-			HUD_StudioEvent( &pEvent[i], RI->currententity );
+			Renderer_GetClientAPI().StudioEvent( &pEvent[i], RI->currententity );
 	}
 }
 
@@ -1863,7 +1863,7 @@ StudioDrawBones
 void CStudioModelRenderer :: StudioDrawBones( void )
 {
 	mstudiobone_t *pbones = (mstudiobone_t *) ((byte *)m_pStudioHeader + m_pStudioHeader->boneindex);
-	auto &visualizer = CDebugVisualizer::GetInstance();
+	IDebugVisualizer *pVisualizer = Renderer_GetClientAPI().GetDebugVisualizer();
 
 	const Vector limbColor( 1.0f, 0.7f, 0.0f );       // orange: bone -> parent segment
 	const Vector jointColor( 0.0f, 0.0f, 0.8f );      // blue:   interior joint markers
@@ -1879,15 +1879,15 @@ void CStudioModelRenderer :: StudioDrawBones( void )
 		if( pbones[i].parent >= 0 )
 		{
 			m_pModelInstance->m_pbones[pbones[i].parent].GetOrigin( parentOrigin );
-			visualizer.DrawVector( parentOrigin, origin - parentOrigin, limbColor, std::nullopt, true );
+			pVisualizer->DrawVector( parentOrigin, origin - parentOrigin, limbColor, std::nullopt, true );
 
 			if( pbones[pbones[i].parent].parent != -1 )
-				visualizer.DrawSphere( parentOrigin, jointRadius, jointColor, std::nullopt, true );
-			visualizer.DrawSphere( origin, jointRadius, jointColor, std::nullopt, true );
+				pVisualizer->DrawSphere( parentOrigin, jointRadius, jointColor, std::nullopt, true );
+			pVisualizer->DrawSphere( origin, jointRadius, jointColor, std::nullopt, true );
 		}
 		else
 		{
-			visualizer.DrawSphere( origin, rootRadius, rootColor, std::nullopt, true );
+			pVisualizer->DrawSphere( origin, rootRadius, rootColor, std::nullopt, true );
 		}
 	}
 }
@@ -1906,7 +1906,7 @@ void CStudioModelRenderer :: StudioDrawHulls( int iHitbox )
 	for( int i = 0; i < m_pStudioHeader->numbones; i++ )
 		m_bonelightvecs[i] = m_pModelInstance->m_pbones[i].VectorIRotate( -m_pModelInstance->light.normal );
 
-	auto &visualizer = CDebugVisualizer::GetInstance();
+	IDebugVisualizer *pVisualizer = Renderer_GetClientAPI().GetDebugVisualizer();
 
 	for( int i = 0; i < m_pStudioHeader->numhitboxes; i++ )
 	{
@@ -1937,7 +1937,7 @@ void CStudioModelRenderer :: StudioDrawHulls( int iHitbox )
 			faceColors[j] = baseColor * Q_max( lv, tr.ambientFactor );
 		}
 
-		visualizer.DrawFilledBox( corners, faceColors, alpha, std::nullopt, true );
+		pVisualizer->DrawFilledBox( corners, faceColors, alpha, std::nullopt, true );
 	}
 }
 
@@ -1972,12 +1972,12 @@ void CStudioModelRenderer :: StudioDrawAbsBBox( void )
 		faceColors[j] = baseColor * Q_max( lv, tr.ambientFactor );
 	}
 
-	CDebugVisualizer::GetInstance().DrawFilledBox( corners, faceColors, 0.5f, std::nullopt, true, CDebugVisualizer::BlendMode::Additive );
+	Renderer_GetClientAPI().GetDebugVisualizer()->DrawFilledBox( corners, faceColors, 0.5f, std::nullopt, true, IDebugVisualizer::BlendMode::Additive );
 }
 
 void CStudioModelRenderer :: StudioDrawAttachments( bool bCustomFov )
 {
-	auto &visualizer = CDebugVisualizer::GetInstance();
+	IDebugVisualizer *pVisualizer = Renderer_GetClientAPI().GetDebugVisualizer();
 	const Vector axisColor( 1.0f, 0.0f, 0.0f );    // red: attachment axes
 	const Vector originColor( 0.0f, 1.0f, 0.0f );  // green: attachment origin marker
 	const float originRadius = 2.5f;
@@ -1995,10 +1995,10 @@ void CStudioModelRenderer :: StudioDrawAttachments( bool bCustomFov )
 		for( int j = 0; j < 4 && bCustomFov; j++ )
 			StudioFormatAttachment( v[j] );
 
-		visualizer.DrawVector( v[0], v[1] - v[0], axisColor, std::nullopt, false );
-		visualizer.DrawVector( v[0], v[2] - v[0], axisColor, std::nullopt, false );
-		visualizer.DrawVector( v[0], v[3] - v[0], axisColor, std::nullopt, false );
-		visualizer.DrawSphere( v[0], originRadius, originColor, std::nullopt, false );
+		pVisualizer->DrawVector( v[0], v[1] - v[0], axisColor, std::nullopt, false );
+		pVisualizer->DrawVector( v[0], v[2] - v[0], axisColor, std::nullopt, false );
+		pVisualizer->DrawVector( v[0], v[3] - v[0], axisColor, std::nullopt, false );
+		pVisualizer->DrawSphere( v[0], originRadius, originColor, std::nullopt, false );
 	}
 }
 
@@ -2036,7 +2036,7 @@ void CStudioModelRenderer::StudioDrawBodyPartsBBox()
 		{
 			vbomesh_t *mesh = &pSubModel->meshes[j];
 			CBoundingBox meshBounds = StudioGetMeshBounds(m_pModelInstance, mesh);
-			CDebugVisualizer::GetInstance().DrawAABB(
+			Renderer_GetClientAPI().GetDebugVisualizer()->DrawAABB(
 				meshBounds.GetMins(), meshBounds.GetMaxs(),
 				Vector(0.2f, 1.0f, 0.2f), std::nullopt, true);
 		}
@@ -2059,7 +2059,7 @@ void CStudioModelRenderer :: StudioDrawDebug( cl_entity_t *e )
 	// ignore in thirdperson, camera view or client is died
 	if (e == GET_VIEWMODEL())
 	{
-		if( FBitSet( RI->params, RP_THIRDPERSON ) || CL_IsDead() || !UTIL_IsLocal( RI->view.entity ))
+		if( FBitSet( RI->params, RP_THIRDPERSON ) || Renderer_GetClientAPI().IsDead() || !UTIL_IsLocal( RI->view.entity ))
 			return;
 
 		if( !RP_NORMALPASS( ))
@@ -2487,7 +2487,7 @@ void CStudioModelRenderer :: RunViewModelEvents( void )
 		return;
 
 	// ignore in thirdperson, camera view or client is died
-	if( FBitSet( RI->params, RP_THIRDPERSON ) || CL_IsDead() || !UTIL_IsLocal( RI->view.entity ))
+	if( FBitSet( RI->params, RP_THIRDPERSON ) || Renderer_GetClientAPI().IsDead() || !UTIL_IsLocal( RI->view.entity ))
 		return;
 
 	if( !RP_NORMALPASS( )) return;
@@ -2502,7 +2502,7 @@ void CStudioModelRenderer :: RunViewModelEvents( void )
 	RI->currententity->curstate.renderamt = R_ComputeFxBlend( RI->currententity );
 
 	// tell the particle system about visibility
-	RI->currententity->curstate.messagenum = r_currentMessageNum;
+	RI->currententity->curstate.messagenum = Renderer_GetClientAPI().GetCurrentMessageNum();
 
 	m_iDrawModelType = DRAWSTUDIO_RUNEVENTS;
 
@@ -2544,8 +2544,10 @@ bool CStudioModelRenderer :: ComputeCustomFov( matrix4x4 &projMatrix, matrix4x4 
 	}
 
 	// calc local FOV
+	int screenWidth, screenHeight;
+	Renderer_GetClientAPI().GetScreenSize( &screenWidth, &screenHeight );
 	float fov_x = flDesiredFOV;
-	float fov_y = V_CalcFov( fov_x, ScreenWidth, ScreenHeight );
+	float fov_y = V_CalcFov( fov_x, screenWidth, screenHeight );
 
 	if( fov_x != RI->view.fov_x )
 	{
@@ -2591,14 +2593,14 @@ void CStudioModelRenderer :: DrawViewModel( void )
 		return;
 
 	// ignore in thirdperson, camera view or client is died
-	if( FBitSet( RI->params, RP_THIRDPERSON ) || CL_IsDead() || !UTIL_IsLocal( RI->view.entity ))
+	if( FBitSet( RI->params, RP_THIRDPERSON ) || Renderer_GetClientAPI().IsDead() || !UTIL_IsLocal( RI->view.entity ))
 		return;
 
 	if( !RP_NORMALPASS( ) )
 		return;
 
 	// tell the particle system about visibility
-	view->curstate.messagenum = r_currentMessageNum;
+	view->curstate.messagenum = Renderer_GetClientAPI().GetCurrentMessageNum();
 
 	// hack the depth range to prevent view model from poking into walls
 	GL_DepthRange( gldepthmin, gldepthmin + 0.3f * ( gldepthmax - gldepthmin ));
@@ -2617,7 +2619,7 @@ void CStudioModelRenderer :: DrawViewModel( void )
 	bool bCustom = ComputeCustomFov( projMatrix, worldViewProjMatrix );
 
 	// prevent ugly blinking when weapon is changed
-	view->model = MODEL_HANDLE( gHUD.m_iViewModelIndex );
+	view->model = MODEL_HANDLE( Renderer_GetClientAPI().GetViewModelIndex() );
 
 	// copy viewhands modelindx into weaponmodel
 	if( view->index > 0 )

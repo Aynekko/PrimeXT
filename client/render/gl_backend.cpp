@@ -14,8 +14,7 @@ GNU General Public License for more details.
 */
 
 #include <stdarg.h>
-#include "hud.h"
-#include "utils.h"
+#include "gl_common.h"
 #include "const.h"
 #include "com_model.h"
 #include <stringlib.h>
@@ -34,9 +33,9 @@ GNU General Public License for more details.
 #include "gl_cvars.h"
 #include "gl_debug.h"
 #include "gl_debug_visualizer_backend.h"
-#include "imgui_manager.h"
 #include "screenfade.h"
 #include "shake.h"
+#include "render_api/renderer_callbacks.h"
 
 /*
 ==============
@@ -292,7 +291,7 @@ bool GL_BackendStartFrame( ref_viewpass_t *rvp, RefParams params )
 	}
 
 	// keep world in actual state
-	GET_ENTITY( 0 )->curstate.messagenum = r_currentMessageNum;
+	GET_ENTITY( 0 )->curstate.messagenum = Renderer_GetClientAPI().GetCurrentMessageNum();
 
 	if (levelTime != -1.0f && r_sun_allowed->value == 1.0f)
 	{
@@ -506,7 +505,7 @@ void GL_BackendEndFrame( ref_viewpass_t *rvp, RefParams params )
 	}
 
 	GL_CleanupDrawState();
-	g_ImGuiManager.NewFrame();
+	Renderer_GetClientAPI().ImGuiManagerNewFrame();
 
 	// restore state for correct rendering other stuff
 	GL_Setup3D();
